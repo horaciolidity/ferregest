@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil de usuario autenticado vinculado a su comercio y rol.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["superadmin", "owner", "admin", "manager", "cashier", "seller", "warehouse"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "tenantId", "role", "active", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Plan de suscripción administrado dinámicamente desde base de datos por Superadmin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "billingCycle": { "type": "string", "enum": ["monthly", "annual"] },
+        "priceArs": { "type": "number" },
+        "bonusMonths": { "type": "number" },
+        "trialDays": { "type": "number" },
+        "maxBranches": { "type": "number" },
+        "maxRegisters": { "type": "number" },
+        "maxEmployees": { "type": "number" },
+        "promoLabel": { "type": "string", "maxLength": 100 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "billingCycle", "priceArs", "bonusMonths", "trialDays", "maxBranches", "maxRegisters", "maxEmployees", "active", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Cuenta independiente de una ferretería (multi-tenant).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerEmail": { "type": "string", "maxLength": 200 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 160 },
+        "legalName": { "type": "string", "maxLength": 160 },
+        "cuit": { "type": "string", "maxLength": 24 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "taxRate": { "type": "number" },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "ticketFooter": { "type": "string", "maxLength": 300 },
+        "printerPaperSize": { "type": "string", "enum": ["58mm", "80mm", "A4"] },
+        "arcaPointOfSale": { "type": "string", "maxLength": 12 },
+        "arcaCondition": { "type": "string", "maxLength": 80 },
+        "subscriptionStatus": { "type": "string", "enum": ["trial", "active", "expired", "cancelled", "suspended"] },
+        "planId": { "type": "string", "maxLength": 64 },
+        "discountPercent": { "type": "number" },
+        "bonusMonths": { "type": "number" },
+        "maxBranches": { "type": "number" },
+        "maxRegisters": { "type": "number" },
+        "maxEmployees": { "type": "number" },
+        "subscriptionExpiresAt": { "type": "string", "format": "date-time" },
+        "tutorialStep": { "type": "number" },
+        "tutorialCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "name", "subscriptionStatus", "planId", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Producto o servicio del catálogo del comercio.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "itemType": { "type": "string", "enum": ["product", "service"] },
+        "name": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 600 },
+        "internalCode": { "type": "string", "maxLength": 64 },
+        "barcode": { "type": "string", "maxLength": 64 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 80 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "taxRate": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "maxStock": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 32 },
+        "primaryLocationCode": { "type": "string", "maxLength": 64 },
+        "active": { "type": "boolean" }
+      },
+      "required": ["tenantId", "itemType", "name", "internalCode", "salePrice", "stock", "unit", "active"]
+    },
+    "Location": {
+      "title": "Location",
+      "description": "Ubicación física personalizada de ferretería (cajón, estantería, pasillo, depósito).",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 64 },
+        "label": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["deposito", "pasillo", "estanteria", "cajon", "bandeja", "compartimento", "sector"] },
+        "zone": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 240 }
+      },
+      "required": ["tenantId", "code", "label", "type"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Venta registrada de forma inmutable con medios de pago y asociación a caja y empleado.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "maxLength": 128 },
+        "saleNumber": { "type": "string", "maxLength": 40 },
+        "registerId": { "type": "string", "maxLength": 128 },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "cancelled", "suspended"] }
+      },
+      "required": ["tenantId", "saleNumber", "registerId", "total", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "UserProfile", "description": "Perfiles privados de usuario." },
+    "/admins/{uid}": { "schema": "UserProfile", "description": "Registro de Superadministradores." },
+    "/plans/{planId}": { "schema": "SubscriptionPlan", "description": "Planes comerciales editables desde Superadmin." },
+    "/tenants/{tenantId}": { "schema": "Tenant", "description": "Comercios independientes." },
+    "/tenants/{tenantId}/branches/{branchId}": { "schema": "Tenant", "description": "Sucursales del comercio." },
+    "/tenants/{tenantId}/locations/{locationId}": { "schema": "Location", "description": "Ubicaciones físicas del comercio." },
+    "/tenants/{tenantId}/products/{productId}": { "schema": "Product", "description": "Productos y servicios del comercio." },
+    "/tenants/{tenantId}/inventoryMovements/{movementId}": { "schema": "Product", "description": "Historial de movimientos de inventario." },
+    "/tenants/{tenantId}/cashRegisters/{registerId}": { "schema": "Tenant", "description": "Cajas del comercio y estado de pantalla cliente." },
+    "/tenants/{tenantId}/cashSessions/{sessionId}": { "schema": "Tenant", "description": "Aperturas y cierres de caja." },
+    "/tenants/{tenantId}/cashMovements/{movementId}": { "schema": "Tenant", "description": "Ingresos y egresos de caja." },
+    "/tenants/{tenantId}/sales/{saleId}": { "schema": "Sale", "description": "Ventas inmutables del comercio." },
+    "/tenants/{tenantId}/customers/{customerId}": { "schema": "Tenant", "description": "Clientes y cuentas corrientes." },
+    "/tenants/{tenantId}/customerPayments/{paymentId}": { "schema": "Tenant", "description": "Pagos de cuenta corriente." },
+    "/tenants/{tenantId}/suppliers/{supplierId}": { "schema": "Tenant", "description": "Proveedores." },
+    "/tenants/{tenantId}/purchases/{purchaseId}": { "schema": "Tenant", "description": "Compras a proveedores." },
+    "/tenants/{tenantId}/quotations/{quotationId}": { "schema": "Tenant", "description": "Presupuestos." },
+    "/tenants/{tenantId}/employees/{employeeId}": { "schema": "Tenant", "description": "Empleados y permisos." },
+    "/tenants/{tenantId}/priceLists/{listId}": { "schema": "Tenant", "description": "Listas de precios." },
+    "/tenants/{tenantId}/auditLogs/{logId}": { "schema": "Tenant", "description": "Auditoría interna del comercio." },
+    "/subscriptionPayments/{paymentId}": { "schema": "Tenant", "description": "Historial global de pagos de suscripción." },
+    "/platformAuditLogs/{logId}": { "schema": "Tenant", "description": "Auditoría global de acciones Superadmin." }
+  }
+}

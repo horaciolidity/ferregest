@@ -1,0 +1,372 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSuperAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'horaciowalterortiz@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function belongsToTenant(tenantId) {
+      return isSuperAdmin() || (hasUserDoc() && userData().active == true && userData().tenantId == tenantId);
+    }
+
+    function isTenantAdmin(tenantId) {
+      return isSuperAdmin() || (
+        hasUserDoc() &&
+        userData().active == true &&
+        userData().tenantId == tenantId &&
+        userData().role in ['owner', 'admin']
+      );
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidNum(val) {
+      return val is number;
+    }
+
+    function isValidPlan(data) {
+      return data.keys().hasAll(['id', 'name', 'billingCycle', 'priceArs', 'bonusMonths', 'trialDays', 'maxBranches', 'maxRegisters', 'maxEmployees', 'active', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'description', 'billingCycle', 'priceArs', 'bonusMonths', 'trialDays', 'maxBranches', 'maxRegisters', 'maxEmployees', 'promoLabel', 'features', 'active', 'updatedAt']) &&
+        isValidStr(data.id, 1, 64) &&
+        isValidStr(data.name, 1, 100) &&
+        isValidOptStr(data, 'description', 400) &&
+        isValidOptStr(data, 'promoLabel', 100) &&
+        data.billingCycle in ['monthly', 'annual'] &&
+        isValidNum(data.priceArs) && data.priceArs >= 0 &&
+        isValidNum(data.bonusMonths) && data.bonusMonths >= 0 &&
+        isValidNum(data.trialDays) && data.trialDays >= 0 &&
+        isValidNum(data.maxBranches) && data.maxBranches >= 1 &&
+        isValidNum(data.maxRegisters) && data.maxRegisters >= 1 &&
+        isValidNum(data.maxEmployees) && data.maxEmployees >= 1 &&
+        data.active is bool &&
+        isValidStr(data.updatedAt, 1, 64);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'tenantId', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'phone', 'tenantId', 'role', 'active', 'photoURL', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidStr(data.email, 3, 200) &&
+        isValidStr(data.displayName, 1, 120) &&
+        isValidOptStr(data, 'phone', 40) &&
+        isValidOptStr(data, 'photoURL', 500) &&
+        isValidStr(data.tenantId, 0, 128) &&
+        data.role in ['superadmin', 'owner', 'admin', 'manager', 'cashier', 'seller', 'warehouse'] &&
+        data.active is bool &&
+        isValidStr(data.createdAt, 1, 64) &&
+        isValidStr(data.updatedAt, 1, 64);
+    }
+
+    function isValidTenant(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'name', 'subscriptionStatus', 'planId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'ownerEmail', 'ownerName', 'name', 'legalName', 'cuit',
+          'address', 'phone', 'whatsapp', 'email', 'currency', 'taxRate', 'brandColor',
+          'logoUrl', 'ticketHeader', 'ticketFooter', 'printerPaperSize', 'printerAutoPrint',
+          'arcaPointOfSale', 'arcaCondition', 'arcaEnabled', 'customPaymentMethods',
+          'subscriptionStatus', 'planId', 'billingCycle', 'discountPercent', 'bonusMonths',
+          'maxBranches', 'maxRegisters', 'maxEmployees', 'subscriptionExpiresAt',
+          'tutorialStep', 'tutorialCompleted', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        isValidStr(data.name, 1, 160) &&
+        isValidOptStr(data, 'ownerEmail', 200) &&
+        isValidOptStr(data, 'ownerName', 120) &&
+        isValidOptStr(data, 'legalName', 160) &&
+        isValidOptStr(data, 'cuit', 24) &&
+        isValidOptStr(data, 'address', 240) &&
+        isValidOptStr(data, 'phone', 40) &&
+        isValidOptStr(data, 'whatsapp', 40) &&
+        isValidOptStr(data, 'email', 200) &&
+        isValidOptStr(data, 'currency', 10) &&
+        isValidOptStr(data, 'brandColor', 20) &&
+        isValidOptStr(data, 'logoUrl', 500) &&
+        isValidOptStr(data, 'ticketHeader', 300) &&
+        isValidOptStr(data, 'ticketFooter', 300) &&
+        isValidOptStr(data, 'arcaPointOfSale', 12) &&
+        isValidOptStr(data, 'arcaCondition', 80) &&
+        isValidOptStr(data, 'subscriptionExpiresAt', 64) &&
+        data.subscriptionStatus in ['trial', 'active', 'expired', 'cancelled', 'suspended'] &&
+        isValidStr(data.planId, 1, 64) &&
+        isValidStr(data.createdAt, 1, 64) &&
+        isValidStr(data.updatedAt, 1, 64);
+    }
+
+    // Users collection (PII isolated to owner, same-tenant admin, or superadmin)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (
+        request.auth.uid == uid ||
+        isSuperAdmin() ||
+        (hasUserDoc() && existing().tenantId == userData().tenantId && userData().role in ['owner', 'admin'])
+      );
+      allow list: if isSuperAdmin() || (hasUserDoc() && existing().tenantId == userData().tenantId && userData().role in ['owner', 'admin']);
+      allow create: if isValidId(uid) && isSignedIn() && request.auth.uid == uid && isValidUser(incoming()) && incoming().uid == uid && (
+        (incoming().role == 'owner') ||
+        (incoming().role == 'superadmin' && isSuperAdmin())
+      );
+      allow update: if isValidId(uid) && isSignedIn() && isValidUser(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && (
+        isSuperAdmin() ||
+        (request.auth.uid == uid && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'photoURL', 'updatedAt'])) ||
+        (isTenantAdmin(existing().tenantId) && incoming().tenantId == existing().tenantId && incoming().role != 'superadmin' && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'role', 'active', 'updatedAt']))
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Superadmin allowlist registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow list, create, update, delete: if isSuperAdmin();
+    }
+
+    // Subscription plans (readable for pricing page; editable only by Superadmin)
+    match /plans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if true;
+      allow create, update: if isValidId(planId) && isSuperAdmin() && isValidPlan(incoming());
+      allow delete: if isValidId(planId) && isSuperAdmin();
+    }
+
+    // Global subscription payments ledger (Superadmin read/write)
+    match /subscriptionPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSignedIn() && (isSuperAdmin() || existing().tenantId == userData().tenantId);
+      allow list: if isSuperAdmin() || (hasUserDoc() && existing().tenantId == userData().tenantId);
+      allow create: if isValidId(paymentId) && isSuperAdmin();
+      allow update, delete: if isValidId(paymentId) && isSuperAdmin();
+    }
+
+    // Global platform audit trail (Superadmin only)
+    match /platformAuditLogs/{logId} {
+      allow get: if isValidId(logId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(logId) && isSuperAdmin();
+      allow update, delete: if false;
+    }
+
+    // Connectivity test doc
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Multi-tenant hardware stores
+    match /tenants/{tenantId} {
+      allow get: if isValidId(tenantId) && isSignedIn() && (
+        isSuperAdmin() ||
+        existing().ownerUid == request.auth.uid ||
+        belongsToTenant(tenantId)
+      );
+      allow list: if isSuperAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(tenantId) && isSignedIn() && isValidTenant(incoming()) &&
+        incoming().id == tenantId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().subscriptionStatus == 'trial' &&
+        (!( 'discountPercent' in incoming()) || incoming().discountPercent == 0);
+      allow update: if isValidId(tenantId) && isSignedIn() && isValidTenant(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt && (
+          isSuperAdmin() ||
+          (isTenantAdmin(tenantId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'legalName', 'cuit', 'address', 'phone', 'whatsapp', 'email',
+            'currency', 'taxRate', 'brandColor', 'logoUrl', 'ticketHeader', 'ticketFooter',
+            'printerPaperSize', 'printerAutoPrint', 'arcaPointOfSale', 'arcaCondition',
+            'arcaEnabled', 'customPaymentMethods', 'tutorialStep', 'tutorialCompleted', 'updatedAt'
+          ]))
+        );
+      allow delete: if isSuperAdmin();
+
+      // Branches
+      match /branches/{branchId} {
+        allow get: if isValidId(tenantId) && isValidId(branchId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(branchId) && isTenantAdmin(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(branchId) && isTenantAdmin(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(branchId) && isTenantAdmin(tenantId);
+      }
+
+      // Custom physical locations (C1, A-01, ESTANTE-4, DEPOSITO-A)
+      match /locations/{locationId} {
+        allow get: if isValidId(tenantId) && isValidId(locationId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(locationId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId && isValidStr(incoming().code, 1, 64) && isValidStr(incoming().label, 1, 120);
+        allow update: if isValidId(tenantId) && isValidId(locationId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId && isValidStr(incoming().code, 1, 64);
+        allow delete: if isValidId(tenantId) && isValidId(locationId) && isTenantAdmin(tenantId);
+      }
+
+      // Products and Services
+      match /products/{productId} {
+        allow get: if isValidId(tenantId) && isValidId(productId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(productId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId && isValidStr(incoming().name, 1, 200) && incoming().itemType in ['product', 'service'] && isValidNum(incoming().salePrice) && isValidNum(incoming().stock);
+        allow update: if isValidId(tenantId) && isValidId(productId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId && isValidNum(incoming().salePrice) && isValidNum(incoming().stock);
+        allow delete: if isValidId(tenantId) && isValidId(productId) && isTenantAdmin(tenantId);
+      }
+
+      // Inventory Movements (append-only audit ledger)
+      match /inventoryMovements/{movementId} {
+        allow get: if isValidId(tenantId) && isValidId(movementId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(movementId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update, delete: if false;
+      }
+
+      // Cash Registers & Customer Display real-time snapshot
+      match /cashRegisters/{registerId} {
+        allow get: if isValidId(tenantId) && isValidId(registerId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(registerId) && isTenantAdmin(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(registerId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(registerId) && isTenantAdmin(tenantId);
+      }
+
+      // Cash Sessions (opening/closing & arqueo)
+      match /cashSessions/{sessionId} {
+        allow get: if isValidId(tenantId) && isValidId(sessionId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(sessionId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(sessionId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if false;
+      }
+
+      // Cash Movements (income, expense, supplier payment)
+      match /cashMovements/{movementId} {
+        allow get: if isValidId(tenantId) && isValidId(movementId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(movementId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update, delete: if false;
+      }
+
+      // Sales (immutable historical records — never deleted)
+      match /sales/{saleId} {
+        allow get: if isValidId(tenantId) && isValidId(saleId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(saleId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId && isValidNum(incoming().total) && incoming().status in ['completed', 'suspended'];
+        allow update: if isValidId(tenantId) && isValidId(saleId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId && (
+          (existing().status == 'suspended' && incoming().status in ['completed', 'cancelled', 'suspended']) ||
+          (existing().status == 'completed' && isTenantAdmin(tenantId) && incoming().status == 'cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelReason', 'cancelledAt', 'cancelledBy']))
+        );
+        allow delete: if false;
+      }
+
+      // Customers & Current Accounts
+      match /customers/{customerId} {
+        allow get: if isValidId(tenantId) && isValidId(customerId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(customerId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(customerId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(customerId) && isTenantAdmin(tenantId);
+      }
+
+      // Customer Payments
+      match /customerPayments/{paymentId} {
+        allow get: if isValidId(tenantId) && isValidId(paymentId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(paymentId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update, delete: if false;
+      }
+
+      // Suppliers
+      match /suppliers/{supplierId} {
+        allow get: if isValidId(tenantId) && isValidId(supplierId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(supplierId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(supplierId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(supplierId) && isTenantAdmin(tenantId);
+      }
+
+      // Purchases
+      match /purchases/{purchaseId} {
+        allow get: if isValidId(tenantId) && isValidId(purchaseId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(purchaseId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(purchaseId) && isTenantAdmin(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if false;
+      }
+
+      // Quotations (presupuestos)
+      match /quotations/{quotationId} {
+        allow get: if isValidId(tenantId) && isValidId(quotationId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(quotationId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(quotationId) && belongsToTenant(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(quotationId) && isTenantAdmin(tenantId);
+      }
+
+      // Employees & Granular Permissions
+      match /employees/{employeeId} {
+        allow get: if isValidId(tenantId) && isValidId(employeeId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(employeeId) && isTenantAdmin(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(employeeId) && isTenantAdmin(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(employeeId) && isTenantAdmin(tenantId);
+      }
+
+      // Price Lists
+      match /priceLists/{listId} {
+        allow get: if isValidId(tenantId) && isValidId(listId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(listId) && isTenantAdmin(tenantId) && incoming().tenantId == tenantId;
+        allow update: if isValidId(tenantId) && isValidId(listId) && isTenantAdmin(tenantId) && incoming().tenantId == existing().tenantId;
+        allow delete: if isValidId(tenantId) && isValidId(listId) && isTenantAdmin(tenantId);
+      }
+
+      // Tenant Audit Logs
+      match /auditLogs/{logId} {
+        allow get: if isValidId(tenantId) && isValidId(logId) && isTenantAdmin(tenantId);
+        allow list: if isValidId(tenantId) && isTenantAdmin(tenantId);
+        allow create: if isValidId(tenantId) && isValidId(logId) && belongsToTenant(tenantId) && incoming().tenantId == tenantId;
+        allow update, delete: if false;
+      }
+
+      // Tenant Subscription Payments (read-only for tenant; created by verified backend/superadmin)
+      match /payments/{paymentId} {
+        allow get: if isValidId(tenantId) && isValidId(paymentId) && belongsToTenant(tenantId);
+        allow list: if isValidId(tenantId) && belongsToTenant(tenantId);
+        allow create, update, delete: if isSuperAdmin();
+      }
+    }
+  }
+}

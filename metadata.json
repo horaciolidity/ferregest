@@ -1,0 +1,6 @@
+{
+  "name": "FerreGest",
+  "description": "Sistema SaaS multicomercio y multisucursal para la gestión integral de ferreterías: POS rápido, ubicaciones físicas personalizadas, inventario transaccional, multicaja, pantalla cliente, cuentas corrientes y modo móvil.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
