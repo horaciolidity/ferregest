@@ -25,6 +25,7 @@ import {
   Warehouse,
   X,
 } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { auth, SUPERADMIN_EMAIL } from '../config/firebase';
 import { useAppStore } from '../stores/useAppStore';
 import { AppView } from '../types';
@@ -82,7 +83,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-60 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 sticky top-0 h-screen no-print">
-        <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
+        <div className="h-16 px-5 flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800">
+          <BrandLogo size="md" />
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
             FerreGest
           </span>
@@ -166,9 +168,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Top Bar (compact <=56px on mobile to honor 15% sticky cap) */}
         <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="lg:hidden font-display font-bold text-base truncate">
-              {tenant?.name || 'FerreGest'}
-            </span>
+            <div className="lg:hidden flex items-center gap-2 min-w-0">
+              <BrandLogo size="sm" />
+              <span className="font-display font-bold text-base truncate">
+                {tenant?.name || 'FerreGest'}
+              </span>
+            </div>
             <form onSubmit={handleGlobalSearchSubmit} className="hidden sm:block relative w-64 md:w-80">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input

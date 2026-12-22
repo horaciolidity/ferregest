@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import crypto from 'crypto';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
@@ -319,18 +320,57 @@ app.get('/api/payments/status/:paymentId', async (req, res) => {
   }
 });
 
+const DEFAULT_SEO_ORIGIN = 'https://ais-pre-likohazrjtyub2hcn6nwqc-528359549511.us-east1.run.app';
+
+function resolveSafeOrigin(req: express.Request): string {
+  const candidate = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).trim();
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch {
+    // Fallback to default origin if malformed
+  }
+  return DEFAULT_SEO_ORIGIN;
+}
+
+function injectSeoOrigin(html: string, req: express.Request): string {
+  const origin = resolveSafeOrigin(req);
+  return html.replaceAll(DEFAULT_SEO_ORIGIN, origin);
+}
+
 async function start() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    const indexPath = path.resolve(__dirname, 'index.html');
+    app.get(['/', '/index.html'], async (req, res, next) => {
+      try {
+        const raw = await fs.promises.readFile(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, raw);
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(injectSeoOrigin(transformed, req));
+      } catch (err) {
+        next(err);
+      }
+    });
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    const distIndexPath = path.join(distPath, 'index.html');
+    const cachedHtml = fs.existsSync(distIndexPath)
+      ? fs.readFileSync(distIndexPath, 'utf-8')
+      : null;
+
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', (req, res) => {
+      if (cachedHtml) {
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(injectSeoOrigin(cachedHtml, req));
+      } else {
+        res.sendFile(distIndexPath);
+      }
     });
   }
 

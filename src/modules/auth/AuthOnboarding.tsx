@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { ArrowLeft, LogIn, Moon, ShieldCheck, Store, Sun } from 'lucide-react';
+import { BrandLogo } from '../../components/BrandLogo';
 import { auth, googleProvider } from '../../config/firebase';
 import { registerMerchantAccount } from '../../services/firestoreService';
 import { useAppStore } from '../../stores/useAppStore';
@@ -108,8 +109,9 @@ export function AuthOnboarding({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="space-y-1.5">
-            <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              {mode === 'login' ? 'Ingresá a FerreGest' : 'Configurá tu ferretería'}
+            <div className="flex items-center gap-3 font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+              <BrandLogo size="md" />
+              <span>{mode === 'login' ? 'Ingresá a FerreGest' : 'Configurá tu ferretería'}</span>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400">
               {mode === 'login'

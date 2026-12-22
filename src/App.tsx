@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
+import { BrandLogo } from './components/BrandLogo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastContainer } from './components/ToastContainer';
 import { auth, testConnection } from './config/firebase';
@@ -100,7 +101,8 @@ function MainRouter() {
   if (!authReady || loadingProfile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300">
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-3 flex flex-col items-center">
+          <BrandLogo size="lg" />
           <div className="font-display text-xl font-bold text-slate-900 dark:text-white">FerreGest</div>
           <p className="text-xs text-slate-500">Cargando espacio seguro...</p>
         </div>

@@ -10,6 +10,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { BrandLogo } from '../../components/BrandLogo';
 import { SubscriptionPlan } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { buildWhatsAppLink, formatARS } from '../../utils/format';
@@ -61,8 +62,9 @@ export function LandingPage({ plans, onStartAuth }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#inicio"
-            className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
           >
+            <BrandLogo size="md" />
             FerreGest
           </a>
 
@@ -449,7 +451,8 @@ export function LandingPage({ plans, onStartAuth }: LandingPageProps) {
       {/* Quiet Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size="sm" />
             <span className="font-display font-bold text-slate-900 dark:text-white">FerreGest</span>
             <span>·</span>
             <span>Gestión comercial para ferreterías</span>
