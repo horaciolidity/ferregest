@@ -43,6 +43,22 @@ import {
 } from '../types';
 import { addDaysIso, makeId } from '../utils/format';
 
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        clean[k] = stripUndefined(v);
+      }
+    }
+    return clean as T;
+  }
+  return value;
+}
+
 export const DEFAULT_PLANS: SubscriptionPlan[] = [
   {
     id: 'standard',
@@ -112,7 +128,7 @@ export async function fetchPlans(): Promise<SubscriptionPlan[]> {
 export async function savePlan(plan: SubscriptionPlan): Promise<void> {
   const path = `plans/${plan.id}`;
   try {
-    await setDoc(doc(db, 'plans', plan.id), { ...plan, updatedAt: new Date().toISOString() });
+    await setDoc(doc(db, 'plans', plan.id), stripUndefined({ ...plan, updatedAt: new Date().toISOString() }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -245,10 +261,13 @@ export async function registerMerchantAccount(params: {
 
 export async function updateTenantSettings(tenantId: string, patch: Partial<Tenant>): Promise<void> {
   try {
-    await updateDoc(doc(db, 'tenants', tenantId), {
-      ...patch,
-      updatedAt: new Date().toISOString(),
-    });
+    await updateDoc(
+      doc(db, 'tenants', tenantId),
+      stripUndefined({
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      })
+    );
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `tenants/${tenantId}`);
   }
@@ -368,7 +387,7 @@ export async function fetchLocations(tenantId: string): Promise<PhysicalLocation
 
 export async function saveLocation(tenantId: string, loc: PhysicalLocation): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'locations', loc.id), { ...loc, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'locations', loc.id), stripUndefined({ ...loc, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/locations/${loc.id}`);
   }
@@ -394,11 +413,14 @@ export async function fetchProducts(tenantId: string, maxItems = 250): Promise<P
 
 export async function saveProduct(tenantId: string, product: Product): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'products', product.id), {
-      ...product,
-      tenantId,
-      updatedAt: new Date().toISOString(),
-    });
+    await setDoc(
+      doc(db, 'tenants', tenantId, 'products', product.id),
+      stripUndefined({
+        ...product,
+        tenantId,
+        updatedAt: new Date().toISOString(),
+      })
+    );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/products/${product.id}`);
   }
@@ -510,7 +532,7 @@ export async function fetchBranches(tenantId: string): Promise<Branch[]> {
 
 export async function saveBranch(tenantId: string, branch: Branch): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'branches', branch.id), { ...branch, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'branches', branch.id), stripUndefined({ ...branch, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/branches/${branch.id}`);
   }
@@ -528,7 +550,7 @@ export async function fetchCashRegisters(tenantId: string): Promise<CashRegister
 
 export async function saveCashRegister(tenantId: string, reg: CashRegister): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'cashRegisters', reg.id), { ...reg, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'cashRegisters', reg.id), stripUndefined({ ...reg, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/cashRegisters/${reg.id}`);
   }
@@ -541,7 +563,7 @@ export async function updateDisplaySnapshot(
 ): Promise<void> {
   try {
     await updateDoc(doc(db, 'tenants', tenantId, 'cashRegisters', registerId), {
-      displaySnapshot: snapshot,
+      displaySnapshot: stripUndefined(snapshot),
     });
   } catch (err) {
     // Non-blocking customer display sync warning
@@ -990,11 +1012,14 @@ export async function fetchCustomers(tenantId: string, maxItems = 150): Promise<
 
 export async function saveCustomer(tenantId: string, customer: Customer): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'customers', customer.id), {
-      ...customer,
-      tenantId,
-      updatedAt: new Date().toISOString(),
-    });
+    await setDoc(
+      doc(db, 'tenants', tenantId, 'customers', customer.id),
+      stripUndefined({
+        ...customer,
+        tenantId,
+        updatedAt: new Date().toISOString(),
+      })
+    );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/customers/${customer.id}`);
   }
@@ -1067,7 +1092,7 @@ export async function fetchSuppliers(tenantId: string): Promise<Supplier[]> {
 
 export async function saveSupplier(tenantId: string, supplier: Supplier): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'suppliers', supplier.id), { ...supplier, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'suppliers', supplier.id), stripUndefined({ ...supplier, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/suppliers/${supplier.id}`);
   }
@@ -1132,7 +1157,7 @@ export async function confirmPurchaseTransaction(params: {
         });
       }
 
-      tx.set(doc(db, 'tenants', params.tenantId, 'purchases', id), full);
+      tx.set(doc(db, 'tenants', params.tenantId, 'purchases', id), stripUndefined(full));
     });
     return full;
   } catch (err) {
@@ -1153,7 +1178,7 @@ export async function fetchQuotations(tenantId: string): Promise<Quotation[]> {
 
 export async function saveQuotation(tenantId: string, quotation: Quotation): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'quotations', quotation.id), { ...quotation, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'quotations', quotation.id), stripUndefined({ ...quotation, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/quotations/${quotation.id}`);
   }
@@ -1172,7 +1197,7 @@ export async function fetchEmployees(tenantId: string): Promise<Employee[]> {
 
 export async function saveEmployee(tenantId: string, emp: Employee): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'employees', emp.id), { ...emp, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'employees', emp.id), stripUndefined({ ...emp, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/employees/${emp.id}`);
   }
@@ -1198,7 +1223,7 @@ export async function fetchPriceLists(tenantId: string): Promise<PriceList[]> {
 
 export async function savePriceList(tenantId: string, list: PriceList): Promise<void> {
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'priceLists', list.id), { ...list, tenantId });
+    await setDoc(doc(db, 'tenants', tenantId, 'priceLists', list.id), stripUndefined({ ...list, tenantId }));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `tenants/${tenantId}/priceLists/${list.id}`);
   }
@@ -1210,12 +1235,15 @@ export async function writeTenantAuditLog(
 ): Promise<void> {
   const id = makeId('aud');
   try {
-    await setDoc(doc(db, 'tenants', tenantId, 'auditLogs', id), {
-      ...entry,
-      id,
-      tenantId,
-      createdAt: new Date().toISOString(),
-    });
+    await setDoc(
+      doc(db, 'tenants', tenantId, 'auditLogs', id),
+      stripUndefined({
+        ...entry,
+        id,
+        tenantId,
+        createdAt: new Date().toISOString(),
+      })
+    );
   } catch {
     // non-fatal
   }

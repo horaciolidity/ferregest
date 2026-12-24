@@ -154,7 +154,7 @@ export function ProductsView() {
       minStock: Number(draft.minStock || 0),
       maxStock: Number(draft.maxStock || 0),
       unit: (draft.unit as UnitOfMeasure) || 'Unidad',
-      baseUnit: draft.baseUnit,
+      ...(draft.baseUnit ? { baseUnit: draft.baseUnit } : {}),
       conversionFactor: Number(draft.conversionFactor || 1),
       primaryLocationCode: (draft.primaryLocationCode || '').trim().toUpperCase(),
       secondaryLocationCodes: draft.secondaryLocationCodes || [],
