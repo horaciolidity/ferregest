@@ -11,14 +11,24 @@ export function SubscriptionView() {
   const notify = useAppStore((s) => s.notify);
 
   const [mpConfigured, setMpConfigured] = useState<boolean | null>(null);
+  const [apiUnreachable, setApiUnreachable] = useState(false);
   const [payingPlanId, setPayingPlanId] = useState<string | null>(null);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/integrations/status')
-      .then((r) => r.json())
-      .then((d) => setMpConfigured(Boolean(d.mercadoPagoConfigured)))
-      .catch(() => setMpConfigured(false));
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d) => {
+        setApiUnreachable(false);
+        setMpConfigured(Boolean(d.mercadoPagoConfigured));
+      })
+      .catch(() => {
+        setApiUnreachable(true);
+        setMpConfigured(false);
+      });
   }, []);
 
   if (!tenant) return null;
@@ -90,7 +100,15 @@ export function SubscriptionView() {
 
       {mpConfigured === false && (
         <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-sm text-amber-800 dark:text-amber-300">
-          El cobro automático por Mercado Pago está listo en el backend. Para habilitar los botones en producción, configurá las variables de entorno privadas <span className="font-mono font-semibold">MP_ACCESS_TOKEN</span> y <span className="font-mono font-semibold">MP_WEBHOOK_SECRET</span> en el servidor.
+          {apiUnreachable ? (
+            <>
+              No se pudo conectar con la ruta <span className="font-mono font-semibold">/api/integrations/status</span>. Subí los nuevos endpoints serverless (<span className="font-mono">api/</span> y <span className="font-mono">vercel.json</span>) a GitHub y hacé <strong>Redeploy</strong> en Vercel.
+            </>
+          ) : (
+            <>
+              El cobro automático por Mercado Pago está listo en el backend. Para habilitar los botones en producción, configurá las variables de entorno privadas <span className="font-mono font-semibold">MP_ACCESS_TOKEN</span> y <span className="font-mono font-semibold">MP_WEBHOOK_SECRET</span> en Vercel y hacé <strong>Redeploy</strong>.
+            </>
+          )}
         </div>
       )}
 
