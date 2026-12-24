@@ -46,9 +46,31 @@ export function AuthOnboarding({
       await signInWithPopup(auth, googleProvider);
       notify('Sesión iniciada correctamente.', 'success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'No se pudo iniciar sesión.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setErrorMsg('No se pudo completar el inicio de sesión con Google. Verificá los permisos de ventanas emergentes.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          `Este dominio (${window.location.hostname}) no está autorizado en Firebase Auth. Agregalo en Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg('El navegador bloqueó la ventana emergente de Google. Permití pop-ups para este sitio e intentá de nuevo.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg('El acceso con Google no está habilitado en Firebase Authentication.');
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg('Error de red al conectar con Google/Firebase. Revisá tu conexión e intentá nuevamente.');
+      } else if (code === 'auth/invalid-api-key' || code === 'auth/app-not-authorized') {
+        setErrorMsg('La configuración de Firebase no es válida para esta aplicación. Revisá firebase-applet-config.json.');
+      } else {
+        setErrorMsg(
+          code
+            ? `No se pudo iniciar sesión con Google (${code}).`
+            : 'No se pudo completar el inicio de sesión con Google.'
+        );
       }
     } finally {
       setLoading(false);
